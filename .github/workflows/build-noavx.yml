@@ -1,0 +1,70 @@
+name: build-noavx
+
+# Static x86_64 Linux binaries for hosts whose hypervisor hides XSAVE/AVX/AVX2/FMA.
+# Dispatch manually, or push a v* / noavx-* tag to also attach the binaries to a GitHub Release.
+# Uses `cross`, same as the existing musl jobs in build.yaml: hbbs still links native-tls
+# through hbb_common, so a plain musl-tools runner cannot find a target OpenSSL.
+
+permissions:
+  contents: write
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - 'v*'
+      - 'noavx-*'
+
+env:
+  CARGO_TERM_COLOR: always
+  TARGET: x86_64-unknown-linux-musl
+  RUSTFLAGS: "-C target-cpu=x86-64 -C target-feature=-avx,-avx2,-avx512f,-fma -C target-feature=+crt-static"
+
+jobs:
+  build:
+    name: Build static amd64 (no AVX)
+    runs-on: ubuntu-22.04
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-unknown-linux-musl
+
+      - name: Install cross
+        run: cargo install cross --git https://github.com/cross-rs/cross --locked
+
+      - name: Build
+        run: cross build --release --locked --target=${{ env.TARGET }} --bins
+
+      - name: Collect binaries
+        run: |
+          mkdir -p dist
+          for bin in hbbs hbbr rustdesk-utils; do
+            cp "target/${{ env.TARGET }}/release/${bin}" "dist/${bin}"
+            chmod a+x "dist/${bin}"
+          done
+          file dist/hbbs dist/hbbr dist/rustdesk-utils
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: rustdesk-server-linux-amd64-noavx
+          path: |
+            dist/hbbs
+            dist/hbbr
+            dist/rustdesk-utils
+          if-no-files-found: error
+
+      - name: Upload GitHub Release assets
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            dist/hbbs
+            dist/hbbr
+            dist/rustdesk-utils
