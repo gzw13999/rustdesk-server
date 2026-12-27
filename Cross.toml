@@ -1,0 +1,14 @@
+# The musl image does not ship target OpenSSL. The build-linux workflow
+# prebuilds OpenSSL (and, for the no-AVX variant, libsodium) into the workspace
+# and needs these variables inside the container.
+[target.x86_64-unknown-linux-musl.env]
+passthrough = [
+  "OPENSSL_DIR",
+  "OPENSSL_LIB_DIR",
+  "OPENSSL_INCLUDE_DIR",
+  "OPENSSL_STATIC",
+  "SODIUM_LIB_DIR",
+  "TARGET_CC",
+  "MUSL_CC_REAL",
+  "CC_x86_64_unknown_linux_musl",
+]

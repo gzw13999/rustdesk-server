@@ -1,4 +1,5 @@
 target
+.native-linux-musl
 id*
 db*
 debian-build
