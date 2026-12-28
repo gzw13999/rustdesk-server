@@ -45,9 +45,6 @@ jobs:
             rewrite_ring_asm: true
             verify_noavx: true
 
-    env:
-      RUSTFLAGS: ${{ matrix.variant.rustflags }}
-
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -85,6 +82,10 @@ jobs:
           echo "SODIUM_LIB_DIR=${prefix}/lib" >> "${GITHUB_ENV}"
 
       - name: Build
+        env:
+          # Keep these flags off the host `cargo install cross` step. `+crt-static`
+          # on x86_64-unknown-linux-gnu prevents proc-macro crates from building.
+          RUSTFLAGS: ${{ matrix.variant.rustflags }}
         run: |
           if [[ "${{ matrix.variant.rewrite_ring_asm }}" == "true" ]]; then
             export TARGET_CC="${GITHUB_WORKSPACE}/.github/scripts/musl-cc-noavx.sh"
