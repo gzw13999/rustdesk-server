@@ -10,7 +10,7 @@
 
 ## 2. AVX / XSAVE 指令集与兼容构建
 
-默认构建（标准版）保留完整的 CPU 指令集支持。支持 `AVX` / `XSAVE` 的机器可以使用这些指令，以获得最佳性能。`sha2` `0.10.9` 及其 `cpufeatures` 会在运行时检测 CPU 特性；`Cargo.toml` 中声明为 `sha2 = "0.10.5"`，`Cargo.lock` 解析为 `0.10.9`。
+默认构建（标准版）保留完整的 CPU 指令集支持。支持 `AVX` / `XSAVE` 的机器可以使用这些指令，以获得最佳性能。依赖版本与官方 `Cargo.lock` 保持一致。
 
 部分云服务器 / KVM 虚拟机未向客户机暴露 `AVX` / `XSAVE`。若进程执行了相关指令，可能以 `SIGILL`（`Illegal instruction`）崩溃，退出码为 `132`。参见上游 [issue #511](https://github.com/rustdesk/rustdesk-server/issues/511)、[issue #503](https://github.com/rustdesk/rustdesk-server/issues/503)。
 
