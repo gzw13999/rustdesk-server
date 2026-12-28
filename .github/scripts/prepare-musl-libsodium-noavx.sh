@@ -8,6 +8,7 @@ IMAGE="ghcr.io/cross-rs/x86_64-unknown-linux-musl:main"
 docker pull "${IMAGE}" >/dev/null
 
 SRC_DIR=""
+CRATE_FILE=""
 for cargo_home in "${CARGO_HOME:-}" "${HOME}/.cargo" /usr/local/cargo; do
   if [[ -n "${cargo_home}" && -d "${cargo_home}/registry/src" ]]; then
     SRC_DIR="$(find "${cargo_home}/registry/src" -maxdepth 2 -type d -name 'libsodium-sys-*' | head -n 1)"
@@ -15,8 +16,16 @@ for cargo_home in "${CARGO_HOME:-}" "${HOME}/.cargo" /usr/local/cargo; do
       break
     fi
   fi
+  if [[ -z "${CRATE_FILE}" && -n "${cargo_home}" && -d "${cargo_home}/registry/cache" ]]; then
+    CRATE_FILE="$(find "${cargo_home}/registry/cache" -name 'libsodium-sys-*.crate' | head -n 1)"
+  fi
 done
-if [[ -z "${SRC_DIR}" ]]; then
+if [[ -z "${SRC_DIR}" && -n "${CRATE_FILE}" ]]; then
+  EXTRACT_DIR="$(mktemp -d)"
+  tar -C "${EXTRACT_DIR}" -xzf "${CRATE_FILE}"
+  SRC_DIR="$(find "${EXTRACT_DIR}" -maxdepth 1 -type d -name 'libsodium-sys-*' | head -n 1)"
+fi
+if [[ -z "${SRC_DIR}" || ! -d "${SRC_DIR}/libsodium" ]]; then
   echo "libsodium-sys sources not found; run cargo fetch first" >&2
   exit 1
 fi
