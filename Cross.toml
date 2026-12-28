@@ -1,5 +1,5 @@
-# The musl image does not ship target OpenSSL. The build-linux workflow
-# prebuilds OpenSSL (and, for the no-AVX variant, libsodium) into the workspace
+# Cross musl images do not ship OpenSSL. Standard Linux jobs vendor OpenSSL.
+# The amd64-noavx job prebuilds no-asm OpenSSL and libsodium into the workspace
 # and needs these variables inside the container.
 [target.x86_64-unknown-linux-musl.env]
 passthrough = [
@@ -7,6 +7,7 @@ passthrough = [
   "OPENSSL_LIB_DIR",
   "OPENSSL_INCLUDE_DIR",
   "OPENSSL_STATIC",
+  "OPENSSL_NO_VENDOR",
   "SODIUM_LIB_DIR",
   "TARGET_CC",
   "MUSL_CC_REAL",

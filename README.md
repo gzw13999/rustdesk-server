@@ -14,7 +14,7 @@
 
 部分云服务器 / KVM 虚拟机未向客户机暴露 `AVX` / `XSAVE`。若进程执行了相关指令，可能以 `SIGILL`（`Illegal instruction`）崩溃，退出码为 `132`。参见上游 [issue #511](https://github.com/rustdesk/rustdesk-server/issues/511)、[issue #503](https://github.com/rustdesk/rustdesk-server/issues/503)。
 
-打包产物中额外提供 **无 AVX / XSAVE 兼容版** `rustdesk-server-linux-amd64-noavx.tar.gz`，作为可选项，供上述环境选用。标准版产物为 `rustdesk-server-linux-amd64.tar.gz`。二者均由 GitHub Actions 工作流 [`.github/workflows/build-linux.yml`](.github/workflows/build-linux.yml)（工作流名称 `build-linux`）编译 Linux `x86_64` musl 静态二进制：`hbbs`、`hbbr`、`rustdesk-utils`，并附带对应的 SHA256 校验文件。
+打包产物中额外提供 **无 AVX / XSAVE 兼容版** `rustdesk-server-linux-amd64-noavx.zip`，作为可选项，供上述环境选用。标准版产物为 `rustdesk-server-linux-amd64.zip`。二者均由 GitHub Actions 工作流 [`.github/workflows/build.yaml`](.github/workflows/build.yaml)（工作流名称 `build`）编译 Linux `x86_64` musl 静态二进制：`hbbs`、`hbbr`、`rustdesk-utils`。
 
 ---
 

@@ -64,9 +64,16 @@ reqwest = { version = "0.12", features = ["blocking", "socks", "json", "native-t
 
 [target.'cfg(not(any(target_os = "macos", target_os = "windows")))'.dependencies]
 reqwest = { version = "0.12", features = ["blocking", "socks", "json", "rustls-tls", "rustls-tls-native-roots", "gzip"], default-features=false }
+# Cross musl images do not ship OpenSSL. Vendoring lets the musl target link a
+# static OpenSSL without system packages in the container.
+openssl = { version = "0.10", features = ["vendored"] }
 
 [build-dependencies]
 hbb_common = { path = "libs/hbb_common" }
+
+[target.'cfg(target_os = "linux")'.build-dependencies]
+# build.rs compiles hbb_common for the host, which pulls openssl-sys there too.
+openssl = { version = "0.10", features = ["vendored"] }
 
 [workspace]
 members = ["libs/hbb_common"]
