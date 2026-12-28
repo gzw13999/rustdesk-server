@@ -8,17 +8,13 @@
 
 本仓库在官方 `1.1.17` 上移植了该握手（参考上游 [PR #763](https://github.com/rustdesk/rustdesk-server/pull/763)）：当 `hbbs` 持有签名密钥时，原始 TCP 连接会先下发带签名的 `KeyExchange`。客户端完成握手后，后续帧使用 secretbox 加密；未登录 API、以及旧版明文客户端仍按原来的明文流程通信。登录 API 后可以立即完成握手并建立连接。
 
-## 2. 无 AVX / XSAVE 指令集的云服务器启动崩溃（`SIGILL` / Exit 132）
+## 2. AVX / XSAVE 指令集与兼容构建
 
-部分云服务器 / KVM 虚拟机未向客户机暴露 `AVX` / `XSAVE`。官方预编译包里的加密依赖会在运行时执行相关指令，进程以 `SIGILL`（`Illegal instruction`）崩溃，退出码为 `132`。参见上游 [issue #511](https://github.com/rustdesk/rustdesk-server/issues/511)、[issue #503](https://github.com/rustdesk/rustdesk-server/issues/503)。
+默认构建（标准版）保留完整的 CPU 指令集支持。支持 `AVX` / `XSAVE` 的机器可以使用这些指令，以获得最佳性能。`sha2` `0.10.9` 及其 `cpufeatures` 会在运行时检测 CPU 特性；`Cargo.toml` 中声明为 `sha2 = "0.10.5"`，`Cargo.lock` 解析为 `0.10.9`。
 
-本仓库将 `sha2` 从官方锁定的 `0.10.2` 更新到 `0.10.9`（`Cargo.toml` 中声明为 `sha2 = "0.10.5"`，`Cargo.lock` 解析为 `0.10.9`；其 `cpufeatures` 为 `0.2.17`），使运行时检测同时要求 `XSAVE`。另外新增了 GitHub Actions 工作流 [`.github/workflows/build-noavx.yml`](.github/workflows/build-noavx.yml)（工作流名称 `build-noavx`），用于编译不依赖 `AVX` / `XSAVE` 的 Linux `x86_64` musl 静态二进制：`hbbs`、`hbbr`、`rustdesk-utils`。目标三元组为 `x86_64-unknown-linux-musl`，Actions 产物名为 `rustdesk-server-linux-amd64-noavx`。
+部分云服务器 / KVM 虚拟机未向客户机暴露 `AVX` / `XSAVE`。若进程执行了相关指令，可能以 `SIGILL`（`Illegal instruction`）崩溃，退出码为 `132`。参见上游 [issue #511](https://github.com/rustdesk/rustdesk-server/issues/511)、[issue #503](https://github.com/rustdesk/rustdesk-server/issues/503)。
 
-## 3. 同步上游与打包
-
-1. 打开本仓库 GitHub 页面，点击 **Sync fork**，把官方上游更新同步到本 fork 的 `master`。
-2. 打开 [Actions](https://github.com/gzw13999/rustdesk-server/actions/workflows/build-noavx.yml)，选择工作流 **build-noavx**，点击 **Run workflow**，即可手动编译当前代码的 no-AVX 静态包。构建完成后，在该次运行页面下载产物 `rustdesk-server-linux-amd64-noavx`。
-3. 推送 `v*` 或 `noavx-*` 标签时，同一工作流会自动编译，并把上述三个二进制附加到对应的 GitHub Release。
+打包产物中额外提供 **无 AVX / XSAVE 兼容版** `rustdesk-server-linux-amd64-noavx.tar.gz`，作为可选项，供上述环境选用。标准版产物为 `rustdesk-server-linux-amd64.tar.gz`。二者均由 GitHub Actions 工作流 [`.github/workflows/build-linux.yml`](.github/workflows/build-linux.yml)（工作流名称 `build-linux`）编译 Linux `x86_64` musl 静态二进制：`hbbs`、`hbbr`、`rustdesk-utils`，并附带对应的 SHA256 校验文件。
 
 ---
 
