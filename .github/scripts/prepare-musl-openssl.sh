@@ -9,32 +9,43 @@ if [[ "${1:-}" == "--no-asm" ]]; then
   NO_ASM=1
 fi
 
-ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 IMAGE="ghcr.io/cross-rs/x86_64-unknown-linux-musl:main"
+OPENSSL_VERSION="3.5.10"
+OPENSSL_SHA256="809c73022dfbda5dc7c6c6908cb838d59cbbace61c02f4e6b5cbf0b3c456ca03"
+OPENSSL_URL="https://www.openssl.org/source/openssl-${OPENSSL_VERSION}.tar.gz"
 
 docker pull "${IMAGE}" >/dev/null
 
-# Resolve the vendored OpenSSL sources from the same openssl-src crate the lockfile uses.
-SRC_DIR=""
-for cargo_home in "${CARGO_HOME:-}" "${HOME}/.cargo" /usr/local/cargo; do
-  if [[ -n "${cargo_home}" && -d "${cargo_home}/registry/src" ]]; then
-    SRC_DIR="$(find "${cargo_home}/registry/src" -maxdepth 2 -type d -name 'openssl-src-*' | head -n 1)"
-    if [[ -n "${SRC_DIR}" ]]; then
-      break
+find_openssl_src() {
+  local cargo_home
+  for cargo_home in "${CARGO_HOME:-}" "${HOME}/.cargo" /usr/local/cargo; do
+    if [[ -n "${cargo_home}" && -d "${cargo_home}/registry/src" ]]; then
+      find "${cargo_home}/registry/src" -maxdepth 2 -type d -name 'openssl-src-*' | head -n 1
+      return 0
     fi
-  fi
-done
-if [[ -z "${SRC_DIR}" ]]; then
-  echo "openssl-src sources not found; run cargo fetch first" >&2
-  exit 1
-fi
+  done
+}
 
+SRC_DIR=""
+OPENSSL_SRC="$(find_openssl_src || true)"
 WORKDIR="$(mktemp -d)"
 cleanup() { rm -rf "${WORKDIR}" || sudo rm -rf "${WORKDIR}"; }
 trap cleanup EXIT
 
+if [[ -n "${OPENSSL_SRC}" && -d "${OPENSSL_SRC}/openssl" ]]; then
+  SRC_DIR="${OPENSSL_SRC}/openssl"
+else
+  # cargo fetch only extracts crates in the lockfile. openssl-src is pulled in
+  # solely by openssl-sys/vendored, which this project does not enable.
+  echo "Downloading OpenSSL ${OPENSSL_VERSION} sources"
+  curl -fsSL "${OPENSSL_URL}" -o "${WORKDIR}/openssl.tar.gz"
+  echo "${OPENSSL_SHA256}  ${WORKDIR}/openssl.tar.gz" | sha256sum -c -
+  tar -C "${WORKDIR}" -xzf "${WORKDIR}/openssl.tar.gz"
+  SRC_DIR="${WORKDIR}/openssl-${OPENSSL_VERSION}"
+fi
+
 docker run --rm \
-  -v "${SRC_DIR}/openssl:/src:ro" \
+  -v "${SRC_DIR}:/src:ro" \
   -v "${WORKDIR}:/work" \
   -v "${PREFIX}:/out" \
   -w /work \
