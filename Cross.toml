@@ -3,9 +3,9 @@
 # image below. Host libssl-dev is required because hbbs build.rs compiles
 # hbb_common for x86_64-unknown-linux-gnu inside the container.
 #
-# build-linux prepares its own OpenSSL and passes OPENSSL_DIR through. A host
-# value overrides the image default, so the no-AVX build keeps using the
-# no-asm library it prepared.
+# build-linux prepares its own OpenSSL and passes OPENSSL_DIR through. That
+# value wins over pkg-config, so the no-AVX build keeps using the no-asm
+# library it prepared.
 
 [target.x86_64-unknown-linux-musl]
 dockerfile = ".github/docker/musl-openssl.Dockerfile"
