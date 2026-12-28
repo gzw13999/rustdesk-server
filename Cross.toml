@@ -1,6 +1,15 @@
-# The musl image does not ship target OpenSSL. The build-linux workflow
-# prebuilds OpenSSL (and, for the no-AVX variant, libsodium) into the workspace
-# and needs these variables inside the container.
+# The upstream musl images do not ship OpenSSL. build.yaml stays identical to
+# upstream and still invokes `cross`, which reads this file and builds the
+# image below. Host libssl-dev is required because hbbs build.rs compiles
+# hbb_common for x86_64-unknown-linux-gnu inside the container.
+#
+# build-linux prepares its own OpenSSL and passes OPENSSL_DIR through. A host
+# value overrides the image default, so the no-AVX build keeps using the
+# no-asm library it prepared.
+
+[target.x86_64-unknown-linux-musl]
+dockerfile = ".github/docker/musl-openssl.Dockerfile"
+
 [target.x86_64-unknown-linux-musl.env]
 passthrough = [
   "OPENSSL_DIR",
@@ -12,3 +21,12 @@ passthrough = [
   "MUSL_CC_REAL",
   "CC_x86_64_unknown_linux_musl",
 ]
+
+[target.aarch64-unknown-linux-musl]
+dockerfile = ".github/docker/musl-openssl.Dockerfile"
+
+[target.armv7-unknown-linux-musleabihf]
+dockerfile = ".github/docker/musl-openssl.Dockerfile"
+
+[target.i686-unknown-linux-musl]
+dockerfile = ".github/docker/musl-openssl.Dockerfile"
