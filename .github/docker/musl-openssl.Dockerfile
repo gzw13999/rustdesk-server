@@ -4,11 +4,13 @@ ARG CROSS_BASE_IMAGE
 FROM $CROSS_BASE_IMAGE
 COPY .github/scripts/cross-musl-openssl-prebuild.sh /tmp/cross-musl-openssl-prebuild.sh
 RUN bash /tmp/cross-musl-openssl-prebuild.sh
-# cross 0.2.5 passes `-e OPENSSL_DIR` for every Cross.toml passthrough entry.
-# When the host variable is unset, Docker clears the image value. pkg-config
-# still finds this musl OpenSSL, and a host OPENSSL_DIR from build-linux wins.
-ENV OPENSSL_DIR=/opt/openssl-musl \
-    OPENSSL_LIB_DIR=/opt/openssl-musl/lib \
-    OPENSSL_INCLUDE_DIR=/opt/openssl-musl/include \
-    OPENSSL_STATIC=1 \
-    PKG_CONFIG_PATH=/opt/openssl-musl/lib/pkgconfig
+# Do not set a global OPENSSL_DIR. hbbs build.rs links OpenSSL for the host
+# gnu target, and a musl library from another architecture cannot be linked
+# into that host binary. The pkg-config wrapper installed above exposes the
+# musl OpenSSL only when TARGET is a musl triple. Target-specific
+# OPENSSL_STATIC keeps the musl link static without forcing the host build
+# onto a static distro library.
+ENV X86_64_UNKNOWN_LINUX_MUSL_OPENSSL_STATIC=1 \
+    AARCH64_UNKNOWN_LINUX_MUSL_OPENSSL_STATIC=1 \
+    ARMV7_UNKNOWN_LINUX_MUSLEABIHF_OPENSSL_STATIC=1 \
+    I686_UNKNOWN_LINUX_MUSL_OPENSSL_STATIC=1
